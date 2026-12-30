@@ -153,47 +153,6 @@
             </div>
         </section>
 
-        <!-- Live Weather & Clock Widget Section -->
-        <section class="py-6 bg-slate-900 text-white border-y border-slate-800">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row justify-between items-center gap-6">
-                    
-                    <!-- Weather Info -->
-                    <div class="flex items-center gap-4">
-                        <div id="w-icon" class="text-4xl sm:text-5xl text-yellow-400">
-                            <i class="fa-solid fa-spinner fa-spin"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 id="w-location" class="text-lg font-bold text-gray-100">ရပ်စောက်မြို့ ရာသီဥတု</h3>
-                                <button onclick="fetchWeatherData()" class="text-xs bg-slate-700 hover:bg-slate-600 text-gray-300 px-2 py-1 rounded transition flex items-center gap-1">
-                                    <i class="fa-solid fa-rotate"></i> Refresh
-                                </button>
-                            </div>
-                            <p id="w-status" class="text-xs sm:text-sm text-gray-400">Loading weather...</p>
-                        </div>
-                    </div>
-
-                    <!-- Temperature, Wind & Clock -->
-                    <div class="flex items-center gap-6 sm:gap-8 divide-x divide-slate-700">
-                        <div class="text-center pr-2">
-                            <span class="text-xs text-gray-400 block">အပူချိန်</span>
-                            <span id="w-temp" class="text-2xl sm:text-3xl font-extrabold text-brand-yellow">-- °C</span>
-                        </div>
-                        <div class="text-center pl-6">
-                            <span class="text-xs text-gray-400 block">လေတိုက်နှုန်း</span>
-                            <span id="w-wind" class="text-lg sm:text-xl font-bold text-gray-200">-- km/h</span>
-                        </div>
-                        <div class="text-center pl-6">
-                            <span class="text-xs text-gray-400 block">မြန်မာစံတော်ချိန်</span>
-                            <span id="live-clock" class="text-lg sm:text-xl font-mono font-bold text-emerald-400">00:00:00 AM</span>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </section>
-
         <!-- Fuel Price Section -->
         <section id="prices" class="py-16 bg-slate-100">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -396,7 +355,7 @@
             </div>
             
             <div class="space-y-4">
-                <!-- Visitor Count & Location Logs Stats -->
+                <!-- Visitor Count & IP Logs Stats -->
                 <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
                     <div class="flex justify-between items-center mb-3">
                         <div>
@@ -409,7 +368,7 @@
                         </button>
                     </div>
                     <div>
-                        <span class="text-xs font-bold text-gray-700 block mb-1">ကြည့်ရှုသူများ၏ တည်နေရာ မှတ်တမ်းများ:</span>
+                        <span class="text-xs font-bold text-gray-700 block mb-1">ကြည့်ရှုသူများ၏ IP မှတ်တမ်းများ:</span>
                         <div id="admin-visitor-logs" class="bg-white rounded-lg p-2 text-xs text-gray-600 max-h-32 overflow-y-auto border border-blue-100 space-y-1">
                             <p class="text-gray-400 italic">မှတ်တမ်း မရှိသေးပါ</p>
                         </div>
@@ -474,8 +433,6 @@
         // Import the functions you need from the SDKs you need
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getDatabase, ref, get, set, runTransaction, push, update } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-        // TODO: Add SDKs for Firebase products that you want to use
-        // https://firebase.google.com/docs/web/setup#available-libraries
 
         // Your web app's Firebase configuration
         const firebaseConfig = {
@@ -571,7 +528,7 @@
             });
         };
 
-        // Visitor Tracking & Location Logic (Strictly Excludes Admin using localStorage)
+        // Visitor Tracking & IP Logic (Strictly Excludes Admin using localStorage, No Geolocation)
         const visitorCountRef = ref(db, 'stationData/visitorCount');
         const visitorLogsRef = ref(db, 'stationData/visitorLogs');
         const isAdmin = localStorage.getItem('is_admin') === 'true';
@@ -582,34 +539,21 @@
             // Increment visitor count
             runTransaction(visitorCountRef, (count) => (count || 0) + 1);
 
-            // Get Location if Permitted
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => {
-                        const lat = pos.coords.latitude;
-                        const lon = pos.coords.longitude;
-                        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10&accept-language=my,en`)
-                            .then(res => res.json())
-                            .then(data => {
-                                let cityName = data.address.city || data.address.town || data.address.village || data.address.state || "တည်နေရာအမည်မသိ";
-                                saveVisitorLog(cityName);
-                            })
-                            .catch(() => saveVisitorLog("တည်နေရာ (GPS)"));
-                    },
-                    () => {
-                        saveVisitorLog("တည်နေရာ ခွင့်ပြုချက်မရှိ/မရနိုင်ပါ");
-                    },
-                    { timeout: 6000 }
-                );
-            } else {
-                saveVisitorLog("တည်နေရာ ပံ့ပိုးမှုမရှိပါ");
-            }
+            // Fetch IP address only (no GPS / location permission)
+            fetch('https://api.ipify.org?format=json')
+                .then(res => res.json())
+                .then(data => {
+                    saveVisitorLog(data.ip || "IP မသိရှိပါ");
+                })
+                .catch(() => {
+                    saveVisitorLog("IP ရယူမရပါ");
+                });
         }
 
-        function saveVisitorLog(locationStr) {
+        function saveVisitorLog(ipStr) {
             const now = new Date().toLocaleString('my-MM', { timeZone: 'Asia/Yangon' });
             const newLogRef = push(visitorLogsRef);
-            set(newLogRef, { time: now, location: locationStr });
+            set(newLogRef, { time: now, ip: ipStr });
         }
 
         function updateUI(data) {
@@ -623,13 +567,10 @@
             
             let isClosed = false;
             if (data.status === "closed") {
-                // Manual Close
                 isClosed = true;
             } else if (data.status === "normal") {
-                // Manual Open
                 isClosed = false;
             } else {
-                // Auto Mode (default if status === "auto" or undefined)
                 isClosed = !isMyanmarBusinessHours;
             }
 
@@ -704,7 +645,6 @@
                 clickCount = 0;
                 let pwd = prompt("Admin Password ထည့်ပါ:");
                 if (pwd === "734803") {
-                    // Permanently mark this browser/device as admin in localStorage so it never counts visitor/location again
                     localStorage.setItem('is_admin', 'true');
 
                     document.getElementById('admin-status').value = currentData.status || "auto";
@@ -719,7 +659,6 @@
                     document.getElementById('admin-status-diesel').value = fs.diesel;
                     document.getElementById('admin-status-pdiesel').value = fs.pdiesel;
 
-                    // Display Visitor Count & Logs
                     document.getElementById('admin-visitor-count').innerText = currentData.visitorCount || 0;
                     renderVisitorLogs(currentData.visitorLogs);
 
@@ -741,13 +680,14 @@
             entries.forEach(([id, log]) => {
                 const div = document.createElement('div');
                 div.className = "flex justify-between items-center border-b border-gray-100 pb-1";
-                div.innerHTML = `<span class="font-medium text-gray-800"><i class="fa-solid fa-location-dot text-red-500 mr-1"></i> ${log.location}</span> <span class="text-gray-400 text-[10px]">${log.time}</span>`;
+                const ipLabel = log.ip || "IP မရှိပါ";
+                div.innerHTML = `<span class="font-medium text-gray-800"><i class="fa-solid fa-globe text-blue-500 mr-1"></i> ${ipLabel}</span> <span class="text-gray-400 text-[10px]">${log.time}</span>`;
                 logsContainer.appendChild(div);
             });
         }
 
         window.clearVisitorHistory = function() {
-            if (confirm("ဝင်ရောက်ကြည့်ရှုသူ အရေအတွက်နှင့် တည်နေရာ မှတ်တမ်းအားလုံးကို ဖျက်ရန် သေချာပါသလား?")) {
+            if (confirm("ဝင်ရောက်ကြည့်ရှုသူ အရေအတွက်နှင့် IP မှတ်တမ်းအားလုံးကို ဖျက်ရန် သေချာပါသလား?")) {
                 const updates = {
                     visitorCount: 0,
                     visitorLogs: null
@@ -801,107 +741,11 @@
         }
     </script>
 
-    <!-- Weather & Clock Script -->
+    <!-- VPN Modal Script -->
     <script>
         function closeVpnModal() {
             document.getElementById('vpn-notice-modal').classList.add('hidden');
         }
-
-        const DEFAULT_LAT = 22.2100;
-        const DEFAULT_LON = 96.8500;
-        const DEFAULT_LOCATION_NAME = "Lawksawk Weather";
-
-        function updateClock() {
-            const now = new Date();
-            const formatter = new Intl.DateTimeFormat('en-US', {
-                timeZone: 'Asia/Yangon',
-                hour12: true,
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            });
-            document.getElementById('live-clock').innerText = formatter.format(now);
-        }
-        setInterval(updateClock, 1000);
-        updateClock();
-
-        function getWeatherStatus(code) {
-            if (code === 0) return { text: 'Clear sky', icon: 'fa-solid fa-sun text-yellow-400' };
-            if (code === 1) return { text: 'Mainly clear', icon: 'fa-solid fa-cloud-sun text-yellow-400' };
-            if (code === 2) return { text: 'Partly cloudy', icon: 'fa-solid fa-cloud-sun text-yellow-400' };
-            if (code === 3) return { text: 'Overcast', icon: 'fa-solid fa-cloud text-gray-300' };
-            if (code === 45 || code === 48) return { text: 'Fog', icon: 'fa-solid fa-smog text-gray-400' };
-            if (code === 51) return { text: 'Light drizzle', icon: 'fa-solid fa-cloud-rain text-blue-300' };
-            if (code === 53) return { text: 'Moderate drizzle', icon: 'fa-solid fa-cloud-rain text-blue-400' };
-            if (code === 55) return { text: 'Dense drizzle', icon: 'fa-solid fa-cloud-rain text-blue-500' };
-            if (code === 56) return { text: 'Light freezing drizzle', icon: 'fa-solid fa-cloud-rain text-cyan-300' };
-            if (code === 57) return { text: 'Dense freezing drizzle', icon: 'fa-solid fa-cloud-rain text-cyan-400' };
-            if (code === 61) return { text: 'Slight rain', icon: 'fa-solid fa-cloud-rain text-blue-400' };
-            if (code === 63) return { text: 'Moderate rain', icon: 'fa-solid fa-cloud-showers-heavy text-blue-400' };
-            if (code === 65) return { text: 'Heavy rain', icon: 'fa-solid fa-cloud-showers-heavy text-blue-500' };
-            if (code === 66) return { text: 'Light freezing rain', icon: 'fa-solid fa-cloud-showers-heavy text-cyan-300' };
-            if (code === 67) return { text: 'Heavy freezing rain', icon: 'fa-solid fa-cloud-showers-heavy text-cyan-400' };
-            if (code === 71) return { text: 'Slight snow fall', icon: 'fa-solid fa-snowflake text-blue-200' };
-            if (code === 73) return { text: 'Moderate snow fall', icon: 'fa-solid fa-snowflake text-blue-200' };
-            if (code === 75) return { text: 'Heavy snow fall', icon: 'fa-solid fa-snowflake text-blue-100' };
-            if (code === 77) return { text: 'Snow grains', icon: 'fa-solid fa-snowflake text-blue-200' };
-            if (code === 80) return { text: 'Slight rain showers', icon: 'fa-solid fa-cloud-showers-heavy text-blue-400' };
-            if (code === 81) return { text: 'Moderate rain showers', icon: 'fa-solid fa-cloud-showers-heavy text-blue-500' };
-            if (code === 82) return { text: 'Violent rain showers', icon: 'fa-solid fa-cloud-showers-heavy text-blue-600' };
-            if (code === 85) return { text: 'Slight snow showers', icon: 'fa-solid fa-snowflake text-blue-200' };
-            if (code === 86) return { text: 'Heavy snow showers', icon: 'fa-solid fa-snowflake text-blue-100' };
-            if (code === 95) return { text: 'Thunderstorm', icon: 'fa-solid fa-cloud-bolt text-yellow-500' };
-            if (code === 96) return { text: 'Thunderstorm with slight hail', icon: 'fa-solid fa-cloud-bolt text-yellow-500' };
-            if (code === 99) return { text: 'Thunderstorm with heavy hail', icon: 'fa-solid fa-cloud-bolt text-yellow-500' };
-            return { text: 'Unknown', icon: 'fa-solid fa-cloud text-gray-400' };
-        }
-
-        function loadWeather(lat, lon, locationTitle) {
-            fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)
-                .then(res => res.json())
-                .then(data => {
-                    const current = data.current_weather;
-                    const temp = Math.round(current.temperature);
-                    const wind = current.windspeed;
-                    const status = getWeatherStatus(current.weathercode);
-
-                    document.getElementById('w-location').innerText = locationTitle;
-                    document.getElementById('w-temp').innerText = `${temp} °C`;
-                    document.getElementById('w-wind').innerText = `${wind} km/h`;
-                    document.getElementById('w-status').innerText = status.text;
-                    document.getElementById('w-icon').innerHTML = `<i class="${status.icon}"></i>`;
-                })
-                .catch(() => {
-                    document.getElementById('w-status').innerText = "Failed to load weather data.";
-                });
-        }
-
-        function fetchLocationNameAndWeather(lat, lon) {
-            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10&accept-language=en`)
-                .then(res => res.json())
-                .then(data => {
-                    let cityName = data.address.city || data.address.town || data.address.village || data.address.state || "Current Location";
-                    loadWeather(lat, lon, `${cityName} Weather`);
-                })
-                .catch(() => {
-                    loadWeather(lat, lon, "Current Location Weather");
-                });
-        }
-
-        function fetchWeatherData() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => fetchLocationNameAndWeather(pos.coords.latitude, pos.coords.longitude),
-                    () => loadWeather(DEFAULT_LAT, DEFAULT_LON, DEFAULT_LOCATION_NAME),
-                    { timeout: 8000 }
-                );
-            } else {
-                loadWeather(DEFAULT_LAT, DEFAULT_LON, DEFAULT_LOCATION_NAME);
-            }
-        }
-
-        fetchWeatherData();
-        setInterval(fetchWeatherData, 600000);
     </script>
 </body>
 </html>
