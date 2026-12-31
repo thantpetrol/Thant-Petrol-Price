@@ -55,6 +55,26 @@
             object-position: center;
             transform: scale(1);
         }
+        /* Myanmar Flag Wave Ribbon Animation */
+        @keyframes ribbonFlow {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+        .mm-ribbon-track {
+            display: flex;
+            width: 200%;
+            height: 100%;
+            animation: ribbonFlow 14s linear infinite;
+        }
+        .mm-ribbon-svg {
+            width: 50%;
+            height: 100%;
+            flex-shrink: 0;
+        }
     </style>
 </head>
 <body class="bg-gray-50 text-gray-800 flex flex-col min-h-screen">
@@ -95,8 +115,30 @@
     </div>
 
     <!-- Main Header / Navigation -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5">
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100 overflow-hidden">
+        <!-- Myanmar Flag Tricolor Wave Ribbon Background -->
+        <div class="pointer-events-none absolute inset-0 z-0 opacity-20 overflow-hidden" aria-hidden="true">
+            <div class="mm-ribbon-track">
+                <svg class="mm-ribbon-svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <!-- Yellow Wave -->
+                    <path d="M0,38 C200,8 400,68 600,38 C800,8 1000,68 1200,38 L1200,56 C1000,86 800,26 600,56 C400,86 200,26 0,56 Z" fill="#FECB00"/>
+                    <!-- Green Wave -->
+                    <path d="M0,56 C200,26 400,86 600,56 C800,26 1000,86 1200,56 L1200,74 C1000,104 800,44 600,74 C400,104 200,44 0,74 Z" fill="#34B233"/>
+                    <!-- Red Wave -->
+                    <path d="M0,74 C200,44 400,104 600,74 C800,44 1000,104 1200,74 L1200,92 C1000,122 800,62 600,92 C400,122 200,62 0,92 Z" fill="#EA2839"/>
+                </svg>
+                <svg class="mm-ribbon-svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <!-- Yellow Wave -->
+                    <path d="M0,38 C200,8 400,68 600,38 C800,8 1000,68 1200,38 L1200,56 C1000,86 800,26 600,56 C400,86 200,26 0,56 Z" fill="#FECB00"/>
+                    <!-- Green Wave -->
+                    <path d="M0,56 C200,26 400,86 600,56 C800,26 1000,86 1200,56 L1200,74 C1000,104 800,44 600,74 C400,104 200,44 0,74 Z" fill="#34B233"/>
+                    <!-- Red Wave -->
+                    <path d="M0,74 C200,44 400,104 600,74 C800,44 1000,104 1200,74 L1200,92 C1000,122 800,62 600,92 C400,122 200,62 0,92 Z" fill="#EA2839"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5">
             <div class="flex justify-between items-center">
                 
                 <!-- LOGO WITH IMAGE -->
